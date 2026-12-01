@@ -60,8 +60,8 @@ export function OverlayLayer({ doc, selected, guides, connecting, zoom, editMode
           <g key={n.id} data-note-id={n.id}>
             {t && (
               <>
-                <line x1={from.x} y1={from.y} x2={t.x} y2={t.y} style={{ stroke: v('line'), strokeWidth: 1.5, strokeDasharray: '2 3', strokeLinecap: 'round' }} />
-                <circle cx={t.x} cy={t.y} r={2.5} style={{ fill: v('line') }} />
+                <line x1={from.x} y1={from.y} x2={t.x} y2={t.y} style={{ stroke: v('edge'), strokeWidth: 1.5, strokeDasharray: '2 3', strokeLinecap: 'round' }} />
+                <circle cx={t.x} cy={t.y} r={2.5} style={{ fill: v('arrow') }} />
               </>
             )}
             <g

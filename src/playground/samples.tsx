@@ -76,7 +76,7 @@ function Page({ theme, title, sub, n, children }: { theme: ThemeName; title: str
         <span className="theme-tag">{theme === 'dark' ? 'Modo oscuro · Grafito-Pizarra' : 'Modo claro · Swiss Daylight'}</span>
       </div>
       <div className="dt-diagram" style={{ display: 'contents' }}>{children}</div>
-      <div className="foot"><span>@devtool/diagrams v1.0 · muestras</span><span>{n}</span></div>
+      <div className="foot"><span>@devtool/diagrams v1.0.1 · muestras</span><span>{n}</span></div>
     </section>
   )
 }
@@ -205,7 +205,7 @@ function Samples() {
       <section className="page dark" style={{ justifyContent: 'center', gap: '8mm', padding: '20mm' }}>
         <div>
           <p className="sub" style={{ fontFamily: 'JetBrains Mono', textTransform: 'uppercase', letterSpacing: '.08em' }}>DevTool · Precision Studio</p>
-          <h1>@devtool/diagrams v1.0 · Hoja de muestras</h1>
+          <h1>@devtool/diagrams v1.0.1 · Hoja de muestras</h1>
           <p className="sub" style={{ fontSize: 13, marginTop: 6 }}>Render real de la librería (React + SVG + elkjs). Cada sección en modo oscuro y claro.</p>
         </div>
         <ol className="toc">

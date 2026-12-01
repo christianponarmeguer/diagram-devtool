@@ -35,40 +35,42 @@ export function SequenceView({ layout, uid, selected, traced, editMode, onSelect
       ))}
       {/* Lifelines */}
       {layout.lifelines.map((l) => (
-        <line key={l.id} x1={l.x} x2={l.x} y1={l.y1} y2={l.y2} className={dimOf([l.id]) ? 'dt-dim' : undefined} style={{ stroke: v('line'), strokeWidth: 1, strokeDasharray: '3 4' }} />
+        <line key={l.id} x1={l.x} x2={l.x} y1={l.y1} y2={l.y2} className={dimOf([l.id]) ? 'dt-dim' : undefined} style={{ stroke: v('arrow'), strokeWidth: 1, strokeDasharray: '3 4' }} />
       ))}
       {/* Activaciones */}
       {layout.activations.map((a, i) => (
-        <rect key={i} x={a.x} y={a.y1} width={10} height={Math.max(8, a.y2 - a.y1)} rx={2} className={dimOf([a.participantId]) ? 'dt-dim' : undefined} style={{ fill: v('header'), stroke: v('line'), strokeWidth: 1 }} />
+        <rect key={i} x={a.x} y={a.y1} width={10} height={Math.max(8, a.y2 - a.y1)} rx={2} className={dimOf([a.participantId]) ? 'dt-dim' : undefined} style={{ fill: v('header'), stroke: v('arrow'), strokeWidth: 1 }} />
       ))}
-      {/* Etiquetas de fragmento (sobre lifelines y activaciones) */}
+      {/* Etiquetas de fragmento (sobre lifelines y activaciones): fondo canvas, padding 2px 6px,
+          desplazadas a la derecha de cualquier barra de activación que crucen */}
       {layout.fragments.map((f) => {
         const tw = textWidth(f.kind, 10.5, true) + 16
-        const lw = f.label ? textWidth(`[${f.label}]`, 10.5, true) + 10 : 0
+        const guard = (text: string, x0: number, y: number, key: string | number) => {
+          const w = textWidth(text, 10.5, true) + 12
+          const h = 17
+          let x = x0
+          for (let k = 0; k < 4; k++) {
+            const hit = layout.activations.find((a) => a.x < x + w && a.x + 10 > x && a.y1 < y + h && a.y2 > y)
+            if (!hit) break
+            x = hit.x + 10 + 4
+          }
+          return (
+            <g key={key}>
+              <rect x={x} y={y} width={w} height={h} rx={4} style={{ fill: v('canvas'), stroke: v('border'), strokeWidth: 0.75 }} />
+              <text x={x + 6} y={y + h / 2 + 0.5} dominantBaseline="central" style={textStyle(10.5, 'muted', 500, true)}>
+                {text}
+              </text>
+            </g>
+          )
+        }
         return (
           <g key={`t-${f.id}`}>
             <path d={`M${f.x},${f.y + 6} a6,6 0 0 1 6,-6 H${f.x + tw} V${f.y + 13} l-6,6 H${f.x} Z`} style={{ fill: v('card'), stroke: v('border') }} />
             <text x={f.x + 8} y={f.y + 10} dominantBaseline="central" style={{ fontFamily: FONT_MONO, fontSize: 10.5, fontWeight: 700, fill: v('muted') }}>
               {f.kind}
             </text>
-            {f.label && (
-              <>
-                <rect x={f.x + tw + 3} y={f.y + 3} width={lw} height={15} rx={3} style={{ fill: v('canvas'), fillOpacity: 0.92 }} />
-                <text x={f.x + tw + 8} y={f.y + 10.5} dominantBaseline="central" style={textStyle(10.5, 'muted', 500, true)}>
-                  {`[${f.label}]`}
-                </text>
-              </>
-            )}
-            {f.branches.map((b, i) =>
-              b.label ? (
-                <g key={i}>
-                  <rect x={f.x + 6} y={b.y + 3} width={textWidth(`[${b.label}]`, 10.5, true) + 10} height={15} rx={3} style={{ fill: v('canvas'), fillOpacity: 0.92 }} />
-                  <text x={f.x + 11} y={b.y + 10.5} dominantBaseline="central" style={textStyle(10.5, 'muted', 500, true)}>
-                    {`[${b.label}]`}
-                  </text>
-                </g>
-              ) : null,
-            )}
+            {f.label && guard(`[${f.label}]`, f.x + tw + 4, f.y + 2, 'g')}
+            {f.branches.map((b, i) => (b.label ? guard(`[${b.label}]`, f.x + 6, b.y + 3, i) : null))}
           </g>
         )
       })}
@@ -99,7 +101,7 @@ export function SequenceView({ layout, uid, selected, traced, editMode, onSelect
             <path
               d={d}
               markerEnd={`url(#${markerId(uid, head, state)})`}
-              style={{ fill: 'none', stroke: hi ? v('accent') : v('line'), strokeWidth: hi ? 2 : 1.5, strokeDasharray: DASH[pattern], strokeLinejoin: 'round' }}
+              style={{ fill: 'none', stroke: hi ? v('accent') : v('edge'), strokeWidth: hi ? 2 : 1.5, strokeDasharray: DASH[pattern], strokeLinejoin: 'round' }}
             />
             {m.label && (
               <>

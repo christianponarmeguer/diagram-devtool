@@ -6,7 +6,7 @@ import { memo } from 'react'
 import { FONT_MONO, v } from '../themes'
 import { textWidth } from '../layout/geometry'
 import { resolveEdgeStyle, type ArrowHead, type DiagramDocument, type DiagramEdge, type EdgePattern } from '../types'
-import { buildRoute, edgeAnchors, labelPosition, spreadAnchors, type EdgeAnchors, type EdgeRoute } from './paths'
+import { assignDecisionVertices, buildRoute, edgeAnchors, labelPosition, separateConvergent, spreadAnchors, type EdgeAnchors, type EdgeRoute } from './paths'
 import type { Trace } from './tracing'
 
 export const DASH: Record<EdgePattern, string | undefined> = { solid: undefined, dashed: '6 4', dotted: '2 3' }
@@ -19,7 +19,7 @@ export function MarkerDefs({ uid }: { uid: string }) {
   return (
     <>
       {(['rest', 'hi'] as const).flatMap((state) => {
-        const color = state === 'hi' ? v('accent') : v('line')
+        const color = state === 'hi' ? v('accent') : v('arrow')
         return HEADS.map((h) => {
           const id = markerId(uid, h, state)
           const common = { id, markerUnits: 'userSpaceOnUse' as const, orient: 'auto-start-reverse' }
@@ -91,8 +91,13 @@ export function routeAll(doc: DiagramDocument): RoutedEdge[] {
     const anchors = edgeAnchors(doc, edge)
     if (anchors) pending.push({ e: edge, anchors, style: resolveEdgeStyle(doc.type, edge) })
   }
+  assignDecisionVertices(doc, pending)
   spreadAnchors(doc, pending)
-  for (const { e, anchors, style } of pending) out.push({ edge: e, route: buildRoute(doc, e, style.geometry, anchors), style })
+  separateConvergent(doc, pending)
+  for (const { e, anchors, style } of pending) {
+    const st = anchors.labelAnchor && style.labelAnchor === 'target' ? { ...style, labelAnchor: anchors.labelAnchor } : style
+    out.push({ edge: e, route: buildRoute(doc, e, style.geometry, anchors), style: st })
+  }
   // Troncos compartidos: punteadas y discontinuas debajo, sólidas encima
   const w = { dotted: 0, dashed: 1, solid: 2 } as const
   return out.sort((a, b) => w[a.style.pattern] - w[b.style.pattern])
@@ -136,7 +141,7 @@ export const EdgeLayer = memo(function EdgeLayer({ doc, uid, trace, selected, an
               markerEnd={mEnd}
               style={{
                 fill: 'none',
-                stroke: hi ? v('accent') : v('line'),
+                stroke: hi ? v('accent') : v('edge'),
                 strokeWidth: hi ? 2 : 1.5,
                 strokeDasharray: DASH[style.pattern],
                 strokeLinejoin: 'round',

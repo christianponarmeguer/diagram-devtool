@@ -13,6 +13,8 @@
   --color-dg-note: #FFFFFF;
   --color-dg-note-border: #CBD5E1;
   --color-dg-guide: #1D4ED8;
+  --color-dg-edge: #94A3B8;
+  --color-dg-arrow: #64748B;
   position: relative;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   color: var(--color-ink);
@@ -30,6 +32,8 @@
   --color-dg-note: #151A24;
   --color-dg-note-border: #3B4760;
   --color-dg-guide: #3B82F6;
+  --color-dg-edge: #354157;
+  --color-dg-arrow: #354157;
 }
 .dt-diagram svg { display: block; user-select: none; -webkit-user-select: none; }
 .dt-diagram:focus-visible { box-shadow: 0 0 0 2px var(--color-accent); border-radius: 8px; }

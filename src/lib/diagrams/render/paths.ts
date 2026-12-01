@@ -1,10 +1,12 @@
 /** Generadores de ruta (ortogonal suave r=6, Bézier en S, recta) y utilidades de etiqueta. Puros. */
 import { anchorFor, center, nodeBox, type Anchor } from '../layout/geometry'
 import { routeKeyFor } from '../layout/elkLayout'
-import type { DiagramDocument, DiagramEdge, EdgeGeometry, Point, PortSide } from '../types'
+import type { DiagramDocument, DiagramEdge, EdgeGeometry, LabelAnchor, Point, PortSide } from '../types'
 
 export const CORNER_R = 6
 const STUB = 18
+/** Diferencias menores a esto entre extremos se colapsan a recta (sin escalón). */
+export const JOG = 6
 
 const dir = (s: PortSide): Point => (s === 'right' ? { x: 1, y: 0 } : s === 'left' ? { x: -1, y: 0 } : s === 'bottom' ? { x: 0, y: 1 } : { x: 0, y: -1 })
 const horiz = (s: PortSide) => s === 'left' || s === 'right'
@@ -17,6 +19,8 @@ export interface EdgeRoute {
   d: string
   a: Anchor
   b: Anchor
+  /** Posición de etiqueta reservada por ELK (solo si la ruta es la de ELK). */
+  labelAt?: Point
 }
 
 /** Quita puntos repetidos y colineales. */
@@ -37,14 +41,17 @@ export function simplify(pts: Point[]): Point[] {
 }
 
 /** Ruta ortogonal entre dos anclas con salida perpendicular. */
-export function orthogonalPoints(a: Anchor, b: Anchor): Point[] {
+export function orthogonalPoints(a: Anchor, b: Anchor, shift = 0): Point[] {
+  // Casi alineados: recta sin micro-escalón
+  if (horiz(a.side) && horiz(b.side) && a.side !== b.side && Math.abs(a.y - b.y) < JOG && (a.side === 'right' ? b.x > a.x : b.x < a.x)) return [a, { x: b.x, y: a.y }]
+  if (!horiz(a.side) && !horiz(b.side) && a.side !== b.side && Math.abs(a.x - b.x) < JOG && (a.side === 'bottom' ? b.y > a.y : b.y < a.y)) return [a, { x: a.x, y: b.y }]
   const a1 = add(a, dir(a.side), STUB)
   const b1 = add(b, dir(b.side), STUB)
   let mid: Point[]
   if (horiz(a.side) && horiz(b.side)) {
     const forward = a.side !== b.side && (a.side === 'right' ? b1.x >= a1.x : b1.x <= a1.x)
     if (forward) {
-      const mx = (a.x + b.x) / 2
+      const mx = (a.x + b.x) / 2 + shift
       mid = [{ x: mx, y: a.y }, { x: mx, y: b.y }]
       return simplify([a, ...mid, b])
     }
@@ -57,7 +64,7 @@ export function orthogonalPoints(a: Anchor, b: Anchor): Point[] {
   } else if (!horiz(a.side) && !horiz(b.side)) {
     const forward = a.side !== b.side && (a.side === 'bottom' ? b1.y >= a1.y : b1.y <= a1.y)
     if (forward) {
-      const my = (a.y + b.y) / 2
+      const my = (a.y + b.y) / 2 + shift
       return simplify([a, { x: a.x, y: my }, { x: b.x, y: my }, b])
     }
     if (a.side === b.side) {
@@ -121,6 +128,28 @@ export interface EdgeAnchors {
   a: Anchor
   b: Anchor
   self?: boolean
+  /** Desplazamiento del tramo medio (rutas paralelas convergentes). */
+  midShift?: number
+  /** Ignorar la ruta de ELK (las anclas se modificaron después del layout). */
+  free?: boolean
+  /** Reubicación de la etiqueta (p. ej. convergentes → extremo origen). */
+  labelAnchor?: LabelAnchor
+}
+
+/** Colapsa una polilínea casi recta (extremos a < 6px en el eje cruzado) a una recta. */
+export function collapseJogs(pts: Point[]): Point[] {
+  if (pts.length < 3) return pts
+  const p0 = pts[0]
+  const pn = pts[pts.length - 1]
+  const firstH = Math.abs(pts[1].y - p0.y) < 0.5
+  const lastH = Math.abs(pn.y - pts[pts.length - 2].y) < 0.5
+  const firstV = Math.abs(pts[1].x - p0.x) < 0.5
+  const lastV = Math.abs(pn.x - pts[pts.length - 2].x) < 0.5
+  const monoX = pts.every((p, i) => i === 0 || Math.sign(p.x - pts[i - 1].x) * Math.sign(pn.x - p0.x) >= 0)
+  const monoY = pts.every((p, i) => i === 0 || Math.sign(p.y - pts[i - 1].y) * Math.sign(pn.y - p0.y) >= 0)
+  if (firstH && lastH && Math.abs(pn.y - p0.y) < JOG && monoX) return [p0, { x: pn.x, y: p0.y }]
+  if (firstV && lastV && Math.abs(pn.x - p0.x) < JOG && monoY) return [p0, { x: p0.x, y: pn.y }]
+  return pts
 }
 
 /** Anclas de una arista (una sola orientación para ambos extremos: evita rutas en L que atraviesan nodos). */
@@ -157,8 +186,9 @@ export function buildRoute(doc: DiagramDocument, e: DiagramEdge, geometry: EdgeG
     const pts = bezierPoints(a, b)
     return { geometry, points: pts, d: bezierPath(pts), a, b }
   }
-  const pts = e.points && e.points.length >= 2 && e.routeKey === routeKeyFor(doc, e) ? simplify(e.points) : orthogonalPoints(a, b)
-  return { geometry, points: pts, d: roundedPath(pts), a, b }
+  const elk = !anchors.free && e.points && e.points.length >= 2 && e.routeKey === routeKeyFor(doc, e)
+  const pts = elk ? collapseJogs(simplify(e.points!)) : orthogonalPoints(a, b, anchors.midShift ?? 0)
+  return { geometry, points: pts, d: roundedPath(pts), a, b, ...(elk && e.labelAt ? { labelAt: e.labelAt } : {}) }
 }
 
 /** Calcula la ruta de una arista con su geometría efectiva. */
@@ -203,6 +233,86 @@ export function spreadAnchors(doc: DiagramDocument, list: { e: DiagramEdge; anch
   }
 }
 
+/**
+ * Rombos de decisión: cada salida usa un vértice distinto (top/right/bottom/left).
+ * La salida más alineada con el sentido del diagrama conserva el vértice principal;
+ * las demás salen por arriba/abajo (o izquierda/derecha en DOWN) según dónde esté su destino.
+ */
+export function assignDecisionVertices(doc: DiagramDocument, list: { e: DiagramEdge; anchors: EdgeAnchors }[]) {
+  const dirn = doc.options?.direction ?? 'RIGHT'
+  const main: PortSide = dirn === 'DOWN' ? 'bottom' : dirn === 'UP' ? 'top' : 'right'
+  const back: PortSide = dirn === 'DOWN' ? 'top' : dirn === 'UP' ? 'bottom' : 'left'
+  for (const n of doc.nodes) {
+    if (n.shape !== 'decision') continue
+    const b = nodeBox(n, doc.type)
+    const c = center(b)
+    const vertex = (side: PortSide): Anchor =>
+      side === 'right' ? { x: b.x + b.width, y: c.y, side } : side === 'left' ? { x: b.x, y: c.y, side } : side === 'top' ? { x: c.x, y: b.y, side } : { x: c.x, y: b.y + b.height, side }
+    const outs = list.filter((x) => x.e.source === n.id && !x.anchors.self)
+    const ins = list.filter((x) => x.e.target === n.id && x.e.source !== n.id)
+    const used = new Set<PortSide>()
+    const rel = (x: { anchors: EdgeAnchors }) => ({ dx: x.anchors.b.x - c.x, dy: x.anchors.b.y - c.y })
+    if (outs.length) {
+      const score = (x: (typeof outs)[number]) => {
+        const r = rel(x)
+        return main === 'right' ? r.dx - Math.abs(r.dy) : main === 'bottom' ? r.dy - Math.abs(r.dx) : -r.dy - Math.abs(r.dx)
+      }
+      const sorted = [...outs].sort((p, q) => score(q) - score(p))
+      sorted.forEach((x, i) => {
+        const r = rel(x)
+        let side: PortSide
+        if (i === 0) side = main
+        else if (main === 'right') side = r.dy < 0 ? 'top' : 'bottom'
+        else side = r.dx < 0 ? 'left' : 'right'
+        if (used.has(side)) side = (['top', 'bottom', 'left', 'right'] as PortSide[]).find((s) => !used.has(s) && s !== back) ?? side
+        used.add(side)
+        x.anchors.a = vertex(side)
+        x.anchors.free = true
+      })
+    }
+    for (const x of ins) {
+      let side: PortSide = used.has(x.anchors.b.side) ? back : x.anchors.b.side
+      if (used.has(side)) side = (['top', 'bottom', 'left', 'right'] as PortSide[]).find((s) => !used.has(s)) ?? side
+      x.anchors.b = vertex(side)
+      x.anchors.free = true
+    }
+  }
+}
+
+/**
+ * Aristas que convergen al mismo puerto (o salen del mismo): se separan 12px en la llegada,
+ * con tramos medios paralelos distintos y la etiqueta reubicada en el extremo libre.
+ */
+export function separateConvergent(_doc: DiagramDocument, list: { e: DiagramEdge; anchors: EdgeAnchors }[]) {
+  const groups = new Map<string, { x: (typeof list)[number]; end: 'a' | 'b' }[]>()
+  for (const x of list) {
+    if (x.anchors.self) continue
+    if (x.e.targetPort) {
+      const k = `t|${x.e.target}|${x.e.targetPort}|${x.anchors.b.side}`
+      ;(groups.get(k) ?? groups.set(k, []).get(k)!).push({ x, end: 'b' })
+    }
+    if (x.e.sourcePort) {
+      const k = `s|${x.e.source}|${x.e.sourcePort}|${x.anchors.a.side}`
+      ;(groups.get(k) ?? groups.set(k, []).get(k)!).push({ x, end: 'a' })
+    }
+  }
+  for (const items of groups.values()) {
+    if (items.length < 2) continue
+    const other = (it: (typeof items)[number]) => (it.end === 'b' ? it.x.anchors.a : it.x.anchors.b)
+    items.sort((p, q) => other(p).y - other(q).y || other(p).x - other(q).x)
+    const step = Math.min(12, 20 / (items.length - 1))
+    items.forEach((it, i) => {
+      const k = i - (items.length - 1) / 2
+      const anchor = it.end === 'b' ? it.x.anchors.b : it.x.anchors.a
+      if (horiz(anchor.side)) anchor.y += k * step
+      else anchor.x += k * step
+      it.x.anchors.midShift = (it.x.anchors.midShift ?? 0) + k * 12
+      it.x.anchors.free = true
+      if (it.end === 'b') it.x.anchors.labelAnchor = 'source'
+    })
+  }
+}
+
 // ── Puntos sobre la ruta (etiquetas, barra contextual) ─────────────────────
 function cubicAt(p: Point[], t: number): Point {
   const [a, b, c, d] = p
@@ -241,6 +351,7 @@ export function pointAlong(pts: Point[], dist: number, fromEnd = false): Point {
 }
 
 export function labelPosition(route: EdgeRoute, anchor: 'target' | 'center' | 'source', labelWidth: number): Point {
+  if (route.labelAt) return route.labelAt
   const pts = sampled(route)
   const len = pathLength(pts)
   if (anchor === 'center') return pointAlong(pts, len / 2)

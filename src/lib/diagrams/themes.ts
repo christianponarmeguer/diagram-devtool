@@ -30,6 +30,10 @@ export const TOKEN_VARS = {
   note: '--color-dg-note',
   noteBorder: '--color-dg-note-border',
   guide: '--color-dg-guide',
+  /** Trazos de conexión (en claro más fuerte que --color-line-strong). */
+  edge: '--color-dg-edge',
+  /** Puntas de flecha, lifelines y activaciones. */
+  arrow: '--color-dg-arrow',
 } as const
 
 export type TokenKey = keyof typeof TOKEN_VARS
@@ -59,6 +63,8 @@ export const THEMES: Record<ThemeName, Record<TokenKey, string>> = {
     note: '#151A24',
     noteBorder: '#3B4760',
     guide: '#3B82F6',
+    edge: '#354157',
+    arrow: '#354157',
   },
   light: {
     canvas: '#F2F4F7',
@@ -83,6 +89,8 @@ export const THEMES: Record<ThemeName, Record<TokenKey, string>> = {
     note: '#FFFFFF',
     noteBorder: '#CBD5E1',
     guide: '#1D4ED8',
+    edge: '#94A3B8',
+    arrow: '#64748B',
   },
 }
 

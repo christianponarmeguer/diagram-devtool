@@ -31,6 +31,13 @@ const portId = (nodeId: string, rowId: string, side: 'W' | 'E') => `${nodeId}::$
 function buildElkNode(n: DiagramNode, doc: DiagramDocument): ElkNode {
   const { width, height } = measureNode(n, doc.type)
   const el: ElkNode = { id: n.id, width, height }
+  if (doc.type === 'flow' && n.shape === 'decision') {
+    // Puertos dedicados en los 4 vértices del rombo
+    const v = (side: 'N' | 'E' | 'S' | 'W', x: number, y: number): ElkPort => ({ id: `${n.id}::${side}`, x, y, width: 1, height: 1, layoutOptions: { 'elk.port.side': ({ N: 'NORTH', E: 'EAST', S: 'SOUTH', W: 'WEST' } as const)[side] } })
+    el.ports = [v('N', width / 2, 0), v('E', width, height / 2), v('S', width / 2, height), v('W', 0, height / 2)]
+    el.layoutOptions = { 'elk.portConstraints': 'FIXED_POS' }
+    return el
+  }
   if (usesRows(doc.type)) {
     const ports: ElkPort[] = []
     visibleRows(n).forEach((r, i) => {
@@ -80,10 +87,13 @@ export async function layoutDiagram(input: DiagramDocument, opts: LayoutOptions 
       'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
       'elk.json.shapeCoords': 'ROOT',
       'elk.json.edgeCoords': 'ROOT',
-      'elk.spacing.nodeNode': '40',
+      'elk.spacing.nodeNode': doc.type === 'state' ? '48' : '40',
       'elk.layered.spacing.nodeNodeBetweenLayers': wideLabels ? '136' : '72',
       'elk.layered.spacing.edgeNodeBetweenLayers': '24',
-      'elk.spacing.edgeEdge': '12',
+      'elk.spacing.edgeEdge': doc.type === 'state' ? '24' : '12',
+      'elk.layered.spacing.edgeEdgeBetweenLayers': doc.type === 'state' ? '24' : '10',
+      // Nunca fusionar aristas paralelas: cada relación conserva su trazo
+      'elk.layered.mergeEdges': 'false',
       'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
       'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
     },
@@ -93,16 +103,18 @@ export async function layoutDiagram(input: DiagramDocument, opts: LayoutOptions 
   for (const n of doc.nodes) parentOf(n.groupId).children!.push(buildElkNode(n, doc))
 
   const rowNodes = usesRows(doc.type)
+  const decisionPorts = decisionPortAssignment(doc, dir)
   const edges: ElkExtendedEdge[] = doc.edges.map((e) => {
     const src = doc.nodes.find((n) => n.id === e.source)
     const tgt = doc.nodes.find((n) => n.id === e.target)
     const sp = rowNodes && e.sourcePort && src && visibleRows(src).some((r) => r.id === e.sourcePort) ? portId(e.source, e.sourcePort, 'E') : e.source
     const tp = rowNodes && e.targetPort && tgt && visibleRows(tgt).some((r) => r.id === e.targetPort) ? portId(e.target, e.targetPort, 'W') : e.target
-    const el: ElkExtendedEdge = { id: e.id, sources: [sp], targets: [tp] }
+    const dp = decisionPorts.get(e.id)
+    const el: ElkExtendedEdge = { id: e.id, sources: [dp?.source ?? sp], targets: [dp?.target ?? tp] }
     if (e.label && doc.options?.edgeLabels !== 'hidden') {
       // ELK reserva espacio para la píldora (evita encimarla con nodos)
       const anchor = resolveEdgeStyle(doc.type, e).labelAnchor
-      el.labels = [{ id: `${e.id}::label`, text: e.label, width: textWidth(e.label, 10.5, true) + 22, height: 22, layoutOptions: { 'elk.edgeLabels.placement': anchor === 'target' ? 'HEAD' : anchor === 'source' ? 'TAIL' : 'CENTER' } }]
+      el.labels = [{ id: `${e.id}::label`, text: e.label, width: textWidth(e.label, 10.5, true) + 22, height: 22, layoutOptions: { 'elk.edgeLabels.placement': anchor === 'target' ? 'HEAD' : anchor === 'source' ? 'TAIL' : 'CENTER', 'elk.edgeLabels.inline': 'true' } }]
     }
     return el
   })
@@ -130,6 +142,7 @@ export async function layoutDiagram(input: DiagramDocument, opts: LayoutOptions 
   }
   if (pinned.length) resolveOverlaps(doc, new Set(pinned.map((n) => n.id)))
   if (lanes.length) applySwimlanes(doc, lanes)
+  else alignNearlyStraight(doc, dir)
 
   // Rutas de ELK solo si ningún extremo se movió respecto a ELK
   const outEdges = new Map((out.edges ?? []).map((e) => [e.id, e as ElkExtendedEdge]))
@@ -142,8 +155,12 @@ export async function layoutDiagram(input: DiagramDocument, opts: LayoutOptions 
     if (!sec || portless || moved.has(e.source) || moved.has(e.target) || lanes.length) {
       delete e.points
       delete e.routeKey
+      delete e.labelAt
       continue
     }
+    const lb = ee?.labels?.[0]
+    if (lb && lb.x != null && lb.y != null) e.labelAt = { x: Math.round(lb.x + (lb.width ?? 0) / 2), y: Math.round(lb.y + (lb.height ?? 0) / 2) }
+    else delete e.labelAt
     const pts: Point[] = [sec.startPoint, ...(sec.bendPoints ?? []), sec.endPoint].map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
     e.points = pts
     e.routeKey = routeKeyFor(doc, e)
@@ -211,7 +228,9 @@ function applySwimlanes(doc: DiagramDocument, lanes: DiagramGroup[]) {
     for (const n of sorted) {
       const b = nodeBox(n, doc.type)
       n.x = snap((n.x ?? 0) + LABEL_W)
-      n.y = snap(top + 12 + assign.get(n.id)! * rowH + (rowH - b.height) / 2)
+      // Todos los nodos de la sub-fila comparten centro vertical exacto (sin escalones)
+      const cy = snap(top + 12 + assign.get(n.id)! * rowH + rowH / 2)
+      n.y = cy - b.height / 2
     }
     if (band.lane) {
       band.lane.x = minX - 16
@@ -257,4 +276,44 @@ export function fitGroups(doc: DiagramDocument) {
     g.width = x2 - x1
     g.height = y2 - y1
   }
+}
+
+/**
+ * Nodos consecutivos casi alineados (centro a < 10px en el eje cruzado) se alinean exactamente
+ * para que su conexión sea recta. Solo nodos libres y tipos sin filas.
+ */
+function alignNearlyStraight(doc: DiagramDocument, dir: string) {
+  if (usesRows(doc.type)) return
+  const horizontal = dir === 'RIGHT' || dir === 'LEFT'
+  const aligned = new Set<string>()
+  const byId = new Map(doc.nodes.map((n) => [n.id, n]))
+  for (const e of doc.edges) {
+    const s = byId.get(e.source)
+    const t = byId.get(e.target)
+    if (!s || !t || s === t || t.pinned || aligned.has(t.id)) continue
+    const sb = nodeBox(s, doc.type)
+    const tb = nodeBox(t, doc.type)
+    if (horizontal) {
+      const d = sb.y + sb.height / 2 - (tb.y + tb.height / 2)
+      if (d !== 0 && Math.abs(d) < 10) (t.y = (t.y ?? 0) + d, aligned.add(t.id))
+    } else {
+      const d = sb.x + sb.width / 2 - (tb.x + tb.width / 2)
+      if (d !== 0 && Math.abs(d) < 10) (t.x = (t.x ?? 0) + d, aligned.add(t.id))
+    }
+  }
+}
+
+/** Vértices de rombo por orden de modelo: 1.ª salida al frente, 2.ª abajo/derecha, 3.ª arriba/izquierda; entradas por detrás. */
+function decisionPortAssignment(doc: DiagramDocument, dir: string): Map<string, { source?: string; target?: string }> {
+  const out = new Map<string, { source?: string; target?: string }>()
+  if (doc.type !== 'flow') return out
+  const down = dir === 'DOWN'
+  const order = down ? ['S', 'E', 'W'] : ['E', 'S', 'N']
+  const back = down ? 'N' : 'W'
+  for (const n of doc.nodes) {
+    if (n.shape !== 'decision') continue
+    doc.edges.filter((e) => e.source === n.id && e.target !== n.id).forEach((e, i) => out.set(e.id, { ...out.get(e.id), source: `${n.id}::${order[Math.min(i, 2)]}` }))
+    doc.edges.filter((e) => e.target === n.id && e.source !== n.id).forEach((e) => out.set(e.id, { ...out.get(e.id), target: `${n.id}::${back}` }))
+  }
+  return out
 }

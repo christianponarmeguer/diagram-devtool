@@ -45,6 +45,8 @@ export interface DiagramEdge {
   /** Ruta calculada por ELK y clave de posiciones con que se calculó. */
   points?: Point[]
   routeKey?: string
+  /** Centro de la etiqueta calculado por ELK (válido con la misma routeKey). */
+  labelAt?: Point
 }
 
 // ── Nodos ──────────────────────────────────────────────────────────────────
@@ -294,7 +296,7 @@ export function parseDiagramDocument(input: unknown): DiagramDocument {
 export function serializeDiagram(doc: DiagramDocument, pretty = true): string {
   const clean: DiagramDocument = {
     ...doc,
-    edges: doc.edges.map(({ points: _p, routeKey: _k, ...rest }) => rest),
+    edges: doc.edges.map(({ points: _p, routeKey: _k, labelAt: _l, ...rest }) => rest),
   }
   return JSON.stringify(clean, null, pretty ? 2 : 0)
 }

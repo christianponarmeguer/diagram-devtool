@@ -1,6 +1,6 @@
 {
   "name": "@devtool/diagrams",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Librería de diagramas SVG nativa (React + elkjs) para DevTool · Precision Studio",
   "type": "module",
   "private": true,

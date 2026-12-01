@@ -22,8 +22,16 @@ describe('buildExportSvg', () => {
       const bg = bgRect(dom)!
       expect(bg.getAttribute('fill')).toBe(THEMES[theme].canvas)
       expect(svg).toContain(THEMES[theme].card)
-      expect(svg).toContain(THEMES[theme].line)
+      expect(svg).toContain(THEMES[theme].edge)
+      expect(svg).toContain(THEMES[theme].arrow)
     }
+  })
+
+  it('modo claro: conexiones #94A3B8 y puntas #64748B; bordes de tarjeta siguen #E2E8F0', () => {
+    const { svg } = buildExportSvg(er, { theme: 'light' })
+    expect(svg).toMatch(/stroke:#94A3B8;stroke-width:1.5/)
+    expect(svg).toMatch(/stroke:#64748B/)
+    expect(svg).toMatch(/stroke:#E2E8F0/)
   })
 
   it('viewBox ajustado al contenido + padding', () => {
