@@ -1,4 +1,4 @@
-# @devtool/diagrams v1.0
+# @devtool/diagrams v1.0.1
 
 Librería de diagramas SVG nativa (React + `elkjs`) para reemplazar Mermaid en la pestaña **Docs** de DevTool.
 Estética Precision Studio (oscuro Grafito-Pizarra / claro Swiss Daylight) consumiendo los tokens `--color-*` de DevTool.
@@ -12,7 +12,7 @@ Estética Precision Studio (oscuro Grafito-Pizarra / claro Swiss Daylight) consu
 ```bash
 npm install
 npm run dev        # playground en http://localhost:5173 (los 8 tipos, modo vivo simulado, migrador)
-npm test           # Vitest (47 pruebas)
+npm test           # Vitest (54 pruebas)
 npm run build      # tsc + build de librería (dist/index.js, dist/diagrams.css, dist/types)
 ```
 
@@ -52,4 +52,16 @@ import '@devtool/diagrams/styles.css'
 | `Ctrl+Rueda` | Zoom (en cualquier modo) |
 | `Ctrl+Clic` en nodo con `ref.componentId` | Abrir en Código |
 
-Ver `INTEGRATION.md` para conectarlo a DevTool.
+Ver `INTEGRATION.md` para conectarlo a DevTool. La hoja de muestras se genera con `npm run dev` y abriendo `/samples.html` (imprimible a PDF, A4 horizontal).
+
+## Créditos
+
+- **Producto, especificación y dirección técnica:** Christian Ponce — DevTool.
+- **Desarrollo:** Claude (Anthropic), modelo Claude Opus 5.5, trabajando con Claude Code, a partir de la especificación de Christian Ponce:
+  arquitectura de la librería, motores de layout (adaptador `elkjs` y motor de secuencia propio), render SVG de los 8 tipos,
+  edición directa, modo vivo, migrador de Mermaid, exportación SVG/PNG, pruebas Vitest, playground, hoja de muestras y el pulido visual de la v1.0.1.
+- **Bibliotecas de terceros:** [elkjs](https://github.com/kieler/elkjs) (EPL-2.0), [lucide-react](https://lucide.dev) (ISC), React, Vite, Vitest; tipografías Inter y JetBrains Mono (SIL OFL) vía Fontsource.
+
+## Licencia
+
+AGPL-3.0-or-later, igual que DevTool.
