@@ -1,0 +1,20 @@
+@page { size: A4 landscape; margin: 0; }
+html, body { margin: 0; background: #fff; font-family: Inter, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 297mm; height: 210mm; box-sizing: border-box; padding: 11mm 12mm 9mm; page-break-after: always; break-after: page; display: flex; flex-direction: column; gap: 4mm; overflow: hidden; background: var(--color-canvas); color: var(--color-ink); position: relative; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.page h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; }
+.page h2 { font-size: 15px; margin: 0; font-weight: 600; }
+.page .sub { font-size: 11px; color: var(--color-muted); margin: 0; }
+.page .foot { position: absolute; bottom: 4mm; left: 12mm; right: 12mm; display: flex; justify-content: space-between; font: 9px 'JetBrains Mono', monospace; color: var(--color-muted); }
+.grid { display: grid; gap: 3mm; flex: 1; min-height: 0; }
+.cell { border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-canvas); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.cell .cap { font: 600 9.5px 'JetBrains Mono', monospace; color: var(--color-muted); padding: 5px 8px 0; text-transform: uppercase; letter-spacing: 0.04em; }
+.cell .cap span { font-weight: 400; text-transform: none; letter-spacing: 0; }
+.cell .art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px; }
+.cell svg.d { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
+.half { display: grid; grid-template-rows: 1fr 1fr; gap: 3mm; flex: 1; min-height: 0; }
+.theme-tag { font: 600 9px 'JetBrains Mono', monospace; padding: 2px 6px; border-radius: 4px; background: var(--color-subtle); border: 1px solid var(--color-line); color: var(--color-muted); }
+.toc { columns: 2; font-size: 12px; line-height: 1.9; margin: 0; padding-left: 18px; }
+.sw { display: grid; grid-template-columns: repeat(11, 1fr); gap: 2mm; }
+.sw div { border-radius: 6px; border: 1px solid var(--color-line); padding: 6px; font: 9px 'JetBrains Mono', monospace; color: var(--color-muted); }
+.sw i { display: block; height: 22px; border-radius: 4px; margin-bottom: 4px; border: 1px solid rgb(127 127 127 / .25); }
