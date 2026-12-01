@@ -1,0 +1,29 @@
+/* Paleta Precision Studio para uso independiente (playground u otra app).
+   DevTool NO necesita importarlo: ya define estas variables en src/styles/index.css. */
+:root {
+  --color-canvas: #F2F4F7;
+  --color-surface: #FFFFFF;
+  --color-subtle: #F8FAFC;
+  --color-line: #E2E8F0;
+  --color-line-strong: #CBD5E1;
+  --color-ink: #0F172A;
+  --color-muted: #64748B;
+  --color-accent: #2563EB;
+  --color-accent-bg: #EAF1FF;
+  --color-on-accent: #FFFFFF;
+  --color-danger: #DC2626;
+}
+.dark {
+  color-scheme: dark;
+  --color-canvas: #0B0E14;
+  --color-surface: #12161F;
+  --color-subtle: #151A24;
+  --color-line: #242C3C;
+  --color-line-strong: #354157;
+  --color-ink: #F1F5F9;
+  --color-muted: #94A3B8;
+  --color-accent: #60A5FA;
+  --color-accent-bg: #16253B;
+  --color-on-accent: #0B0E14;
+  --color-danger: #F87171;
+}

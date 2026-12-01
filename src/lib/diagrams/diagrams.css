@@ -1,0 +1,92 @@
+/* @devtool/diagrams · estilos propios (importado por index.ts).
+   Variables --color-dg-* por tema; las --color-* base vienen de DevTool (index.css)
+   o, en uso independiente, de tokens.css. */
+.dt-diagram {
+  --color-dg-table: #2563EB;
+  --color-dg-view: #0891B2;
+  --color-dg-locked: #D97706;
+  --color-dg-spatial: #059669;
+  --color-dg-function: #7C3AED;
+  --color-dg-trigger: #D97706;
+  --color-dg-file: #64748B;
+  --color-dg-grid: #D9DEE6;
+  --color-dg-note: #FFFFFF;
+  --color-dg-note-border: #CBD5E1;
+  --color-dg-guide: #1D4ED8;
+  position: relative;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: var(--color-ink);
+  outline: none;
+}
+.dark .dt-diagram, .dt-diagram.dt-dark {
+  --color-dg-table: #60A5FA;
+  --color-dg-view: #22D3EE;
+  --color-dg-locked: #F59E0B;
+  --color-dg-spatial: #34D399;
+  --color-dg-function: #A78BFA;
+  --color-dg-trigger: #FBBF24;
+  --color-dg-file: #94A3B8;
+  --color-dg-grid: #1C2230;
+  --color-dg-note: #151A24;
+  --color-dg-note-border: #3B4760;
+  --color-dg-guide: #3B82F6;
+}
+.dt-diagram svg { display: block; user-select: none; -webkit-user-select: none; }
+.dt-diagram:focus-visible { box-shadow: 0 0 0 2px var(--color-accent); border-radius: 8px; }
+
+/* Path tracing: micro-animación de dirección */
+@keyframes dt-flow { to { stroke-dashoffset: -20; } }
+.dt-flow-anim { animation: dt-flow 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .dt-flow-anim { animation: none; } }
+
+.dt-dim { opacity: 0.22; transition: opacity 120ms ease; }
+.dt-node, .dt-edge { transition: opacity 120ms ease; }
+
+/* Barra flotante de lectura: aparece al hover / foco */
+.dt-read-toolbar { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+.dt-diagram-host:hover .dt-read-toolbar, .dt-diagram-host:focus-within .dt-read-toolbar,
+.dt-fullscreen .dt-read-toolbar { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .dt-read-toolbar { opacity: 1; pointer-events: auto; } }
+
+/* Puertos de conexión: visibles al pasar sobre el nodo o seleccionado */
+.dt-ports { opacity: 0; transition: opacity 100ms ease; }
+.dt-node:hover .dt-ports, .dt-node.dt-selected .dt-ports { opacity: 1; }
+
+.dt-toolbar {
+  display: flex; align-items: center; gap: 2px; padding: 3px;
+  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+}
+.dt-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 28px; min-width: 28px; padding: 0 6px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--color-muted); font: 500 12px Inter, ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+}
+.dt-btn:hover { background: var(--color-subtle); color: var(--color-ink); }
+.dt-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.dt-btn[aria-pressed='true'] { background: var(--color-accent-bg); color: var(--color-accent); }
+.dt-btn:disabled { opacity: 0.4; cursor: default; }
+.dt-btn-primary { background: var(--color-accent); color: var(--color-on-accent); padding: 0 12px; }
+.dt-btn-primary:hover { background: var(--color-accent); color: var(--color-on-accent); filter: brightness(1.08); }
+.dt-sep { width: 1px; height: 18px; background: var(--color-line); margin: 0 3px; }
+
+.dt-popover {
+  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); color: var(--color-ink); font-size: 12px;
+}
+.dt-seg { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--color-subtle); border: 1px solid var(--color-line); }
+.dt-seg button { border: 0; background: transparent; color: var(--color-muted); font: 500 11.5px Inter, sans-serif; padding: 4px 9px; border-radius: 5px; cursor: pointer; }
+.dt-seg button[aria-pressed='true'] { background: var(--color-surface); color: var(--color-ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.dt-input {
+  height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--color-line);
+  background: var(--color-canvas); color: var(--color-ink); font: 12px Inter, sans-serif; outline: none;
+}
+.dt-input:focus { border-color: var(--color-accent); }
+.dt-label { font-size: 11px; font-weight: 600; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.dt-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.dt-fullscreen { position: fixed; inset: 0; z-index: 1000; background: var(--color-canvas); display: flex; flex-direction: column; }
+.dt-banner {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; font-size: 12px;
+  border: 1px solid var(--color-line); background: var(--color-subtle); color: var(--color-muted);
+}
